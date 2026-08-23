@@ -1,0 +1,253 @@
+{
+  "language": "vi",
+  "auth_user": "AOI ENGINEER",
+  "auth_pass_hash": "3f4584af8bc142a0afe33534fccdf65c05feb11c4ba81ef866884274850301fd",
+  "simulation": false,
+  "manual_sn": false,
+  "poll_interval_ms": 200,
+  "trigger_delay_ms": 500,
+  "shared_scanner": true,
+  "shared_scanner_port": "COM1",
+  "shared_scanner_baud": 9600,
+  "run_side": "both",
+  "log_enabled": true,
+  "log_dir": "D:/Neo/CONG VIEC/B05/Log",
+  "plc": {
+    "ip": "192.168.1.250",
+    "port": 5000,
+    "timeout": 3.0,
+    "protocol": "slmp",
+    "ascii_mode": false,
+    "modbus_unit": 255
+  },
+  "api": {
+    "timeout": 5.0,
+    "retries": 3,
+    "verify_ssl": true,
+    "emp_no": "V3081479",
+    "use_proxy": false,
+    "proxy": "",
+    "upload_timer": false,
+    "api_4x": {
+      "url": "http://10.222.48.213:8888/v2/pass/mes/tsc/tsc_vn1/clipThroughStation",
+      "post_ok_contains": "200",
+      "station_name": "4X-AOI-B05",
+      "check_enabled": true,
+      "check_url_prefix": "http://10.222.48.213:8888/v2/pass/mes/tsc/check/TSC-VN/tsc_vn1/4X-AOI-B05?sn=",
+      "check_url_suffix": "&station_id=4X-AOI-B05",
+      "check_ok_value": "0"
+    },
+    "api_8x": {
+      "url": "http://10.222.48.213:8888/v2/pass/mes/tsc/tsc_vn1/clipThroughStation",
+      "post_ok_contains": "200",
+      "station_name": "8X-AOI-B05",
+      "check_enabled": false,
+      "check_url_prefix": "http://10.222.48.213:8888/v2/pass/mes/tsc/check/TSC-VN/tsc_vn1/8X-AOI-B05?sn=",
+      "check_url_suffix": "&station_id=8X-AOI-B05",
+      "check_ok_value": "0"
+    },
+    "api_16x": {
+      "url": "http://10.222.48.213:8888/v2/pass/mes/tsc/tsc_vn1/clipThroughStation",
+      "post_ok_contains": "200",
+      "station_name": "16X-AOI-B05",
+      "check_enabled": true,
+      "check_url_prefix": "http://10.222.48.213:8888/v2/pass/mes/tsc/check/TSC-VN/tsc_vn1/16X-AOI-B05?sn=",
+      "check_url_suffix": "&station_id=16X-AOI-B05",
+      "check_ok_value": "0"
+    }
+  },
+  "paths": {
+    "base_dir": "d:\\Neo\\CONG VIEC\\B05\\sample_data",
+    "sub_4x": "4X/data",
+    "sub_8x": "8X--AE-1/Data",
+    "sub_16x": "16X_RA-1/Data",
+    "left_glob": "CCD1*",
+    "right_glob": "CCD2*",
+    "require_today": true,
+    "xlsx_only": true,
+    "xlsx_fallback_csv": false
+  },
+  "images": {
+    "enabled": true,
+    "sub_image": "Image",
+    "ok_dir": "OK",
+    "ng_dir": "NG",
+    "extensions": [
+      ".jpg",
+      ".jpeg",
+      ".png",
+      ".bmp"
+    ],
+    "jpeg_quality": 100,
+    "img_4x": {
+      "source_dir": "D:/Neo/CONG VIEC/B05/sample_data/8X--AE-1",
+      "upload_dir": "\\\\10.222.48.222\\cdpaoi\\4X-AOI-B05"
+    },
+    "img_8x": {
+      "source_dir": "D:/Neo/CONG VIEC/B05/sample_data/8X--AE-1",
+      "upload_dir": "\\\\10.222.48.222\\cdpaoi\\8X-AOI-B05"
+    },
+    "img_16x": {
+      "source_dir": "D:/Neo/CONG VIEC/B05/sample_data/16X_RA-1",
+      "upload_dir": "\\\\10.222.48.222\\cdpaoi\\16X-AOI-B05"
+    }
+  },
+  "excel": {
+    "enabled": true,
+    "output_dir": "D:/Neo/CONG VIEC/B05/data",
+    "output_dir_4x": "//10.222.48.222/cdpaoi/4X-AOI-B05/Data",
+    "output_dir_8x": "//10.222.48.222/cdpaoi/8X-AOI-B05/Data",
+    "output_dir_16x": "//10.222.48.222/cdpaoi/16X-AOI-B05/Data"
+  },
+  "left": {
+    "name": "LEFT",
+    "scanner_port": "COM1",
+    "scanner_baud": 9600,
+    "ccd_prefix": "CCD1",
+    "trig_4x": "M120",
+    "done_4x": "M121",
+    "trig_8x": "M100",
+    "done_8x": "M101",
+    "trig_16x": "M110",
+    "done_16x": "M111",
+    "sn_result_reg": "",
+    "plc_ip": "",
+    "plc_port": 0
+  },
+  "right": {
+    "name": "RIGHT",
+    "scanner_port": "COM2",
+    "scanner_baud": 9600,
+    "ccd_prefix": "CCD2",
+    "trig_4x": "M220",
+    "done_4x": "M221",
+    "trig_8x": "M200",
+    "done_8x": "M201",
+    "trig_16x": "M210",
+    "done_16x": "M211",
+    "sn_result_reg": "",
+    "plc_ip": "",
+    "plc_port": 0
+  },
+  "materials": [
+    {
+      "name": "CAPN76T-DAB01-DF",
+      "project": "18G",
+      "heads_4x": 1,
+      "heads_8x": 0,
+      "heads_16x": 0
+    },
+    {
+      "name": "CAPD3LL-DAD01-DH",
+      "project": "18G",
+      "heads_4x": 0,
+      "heads_8x": 2,
+      "heads_16x": 0
+    },
+    {
+      "name": "CAPE3LL-DAC01-DF",
+      "project": "18G",
+      "heads_4x": 0,
+      "heads_8x": 0,
+      "heads_16x": 1
+    },
+    {
+      "name": "CAPE5DD-DAC01-DF",
+      "project": "18G",
+      "heads_4x": 0,
+      "heads_8x": 2,
+      "heads_16x": 1
+    },
+    {
+      "name": "CAPL04K-DAA02-DH",
+      "project": "18G",
+      "heads_4x": 0,
+      "heads_8x": 1,
+      "heads_16x": 0
+    },
+    {
+      "name": "CAPK04K-DAA01-DH",
+      "project": "18G",
+      "heads_4x": 0,
+      "heads_8x": 4,
+      "heads_16x": 0
+    },
+    {
+      "name": "CAPL02K-DAA07-DH",
+      "project": "18G",
+      "heads_4x": 0,
+      "heads_8x": 1,
+      "heads_16x": 1
+    },
+    {
+      "name": "CAPL07K-DAA02-DH",
+      "project": "18G",
+      "heads_4x": 0,
+      "heads_8x": 3,
+      "heads_16x": 0
+    },
+    {
+      "name": "CAPK03H-DAA02-DF",
+      "project": "18G",
+      "heads_4x": 1,
+      "heads_8x": 1,
+      "heads_16x": 0
+    },
+    {
+      "name": "CAPN4NT-DAC01-DF",
+      "project": "18G",
+      "heads_4x": 2,
+      "heads_8x": 0,
+      "heads_16x": 0
+    },
+    {
+      "name": "CAPK02K-DAA03-DF",
+      "project": "17G",
+      "heads_4x": 0,
+      "heads_8x": 2,
+      "heads_16x": 0
+    },
+    {
+      "name": "CAPL04K-DAA27-DF",
+      "project": "17G",
+      "heads_4x": 0,
+      "heads_8x": 2,
+      "heads_16x": 1
+    },
+    {
+      "name": "CAPK08K-DAA02-DF",
+      "project": "17G",
+      "heads_4x": 0,
+      "heads_8x": 4,
+      "heads_16x": 0
+    },
+    {
+      "name": "CAPL01K-DAA04-DF",
+      "project": "17G",
+      "heads_4x": 0,
+      "heads_8x": 2,
+      "heads_16x": 1
+    },
+    {
+      "name": "CAPK02K-DAB19-DF",
+      "project": "17G",
+      "heads_4x": 0,
+      "heads_8x": 1,
+      "heads_16x": 0
+    },
+    {
+      "name": "CAPK03K-DAA06-DF",
+      "project": "17G",
+      "heads_4x": 0,
+      "heads_8x": 4,
+      "heads_16x": 0
+    },
+    {
+      "name": "CAPL02K-DAB02-DF",
+      "project": "17G",
+      "heads_4x": 0,
+      "heads_8x": 4,
+      "heads_16x": 1
+    }
+  ]
+}
