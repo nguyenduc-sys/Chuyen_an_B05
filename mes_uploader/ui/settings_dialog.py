@@ -360,6 +360,7 @@ class SettingsDialog(QDialog):
         self.spn_plc_to.setValue(self.cfg.plc.timeout); self.spn_plc_to.setSuffix(" s")
         self.cbo_proto = QComboBox()
         self.cbo_proto.addItem("Mitsubishi SLMP", "slmp")
+        self.cbo_proto.addItem("Omron FINS/TCP", "fins")
         self.cbo_proto.addItem("Modbus TCP", "modbus")
         ip_ = self.cbo_proto.findData(getattr(self.cfg.plc, "protocol", "slmp"))
         self.cbo_proto.setCurrentIndex(ip_ if ip_ >= 0 else 0)
@@ -369,21 +370,36 @@ class SettingsDialog(QDialog):
         self.cbo_plc_code.setCurrentIndex(1 if getattr(self.cfg.plc, "ascii_mode", False) else 0)
         self.spn_modbus_unit = QSpinBox(); self.spn_modbus_unit.setRange(0, 255)
         self.spn_modbus_unit.setValue(getattr(self.cfg.plc, "modbus_unit", 255))
+        self.spn_fins_dnode = QSpinBox(); self.spn_fins_dnode.setRange(0, 255)
+        self.spn_fins_dnode.setValue(getattr(self.cfg.plc, "fins_dest_node", 0))
+        self.spn_fins_snode = QSpinBox(); self.spn_fins_snode.setRange(0, 255)
+        self.spn_fins_snode.setValue(getattr(self.cfg.plc, "fins_src_node", 0))
         form.addRow(tr("Giao thức:"), self.cbo_proto)
         form.addRow(tr("IP PLC chung:"), self.txt_plc_ip)
         form.addRow(tr("Port:"), self.spn_plc_port)
         form.addRow(tr("Timeout:"), self.spn_plc_to)
         form.addRow(tr("Data Code (SLMP):"), self.cbo_plc_code)
         form.addRow(tr("Modbus Unit ID:"), self.spn_modbus_unit)
+        form.addRow(tr("Node PLC (FINS):"), self.spn_fins_dnode)
+        form.addRow(tr("Node nguồn (FINS):"), self.spn_fins_snode)
         form.addRow(_help(tr("SLMP: Binary/ASCII phải KHỚP PLC. Modbus: Port "
                              "thường 502; D…→Holding Register, M…→Coil (số = địa "
                              "chỉ Modbus).")))
+        form.addRow(_help(tr("Omron FINS/TCP (NX/NJ): Port thường 9600; 2 ô Node "
+                             "để 0 = tự lấy khi bắt tay. ĐỊA CHỈ VIẾT KHÁC "
+                             "Mitsubishi — BIT phải có '.bit' (vd W100.05, "
+                             "CIO2.00), WORD thì không (vd D100). Omron KHÔNG có "
+                             "vùng 'M'.")))
         form.addRow(_help(tr("Mỗi bên có thể đặt IP/Port riêng trong tab Bên trái/phải.")))
+        # Đổi giao thức -> gợi ý cổng mặc định (chỉ khi cổng đang là mặc định của
+        # giao thức khác, để KHÔNG ghi đè cổng người dùng tự đặt).
+        self.cbo_proto.currentIndexChanged.connect(self._on_proto_changed)
 
         # --- Test kết nối/đọc thử 1 thanh ghi ---
         form.addRow(_section(tr("Test kết nối PLC")))
         self.txt_plc_test = QLineEdit("D4206")
-        self.txt_plc_test.setPlaceholderText(tr("vd D4206 (word) hoặc M100 (bit)"))
+        self.txt_plc_test.setPlaceholderText(
+            tr("vd D4206 (word), M100 (bit Mitsubishi), W100.05 (bit Omron)"))
         btn_test = QPushButton(tr("Test đọc PLC"))
         btn_test.clicked.connect(self._test_plc)
         h = QHBoxLayout(); h.addWidget(self.txt_plc_test, 1); h.addWidget(btn_test)
@@ -391,17 +407,34 @@ class SettingsDialog(QDialog):
         form.addRow(tr("Đọc thử thanh ghi:"), hw)
         return _scroll(w)
 
+    # Cổng mặc định theo giao thức (dùng để gợi ý khi đổi giao thức)
+    _DEFAULT_PORTS = {"slmp": 5000, "fins": 9600, "modbus": 502}
+
+    def _on_proto_changed(self):
+        """Đổi giao thức -> đổi cổng sang mặc định của giao thức mới, NHƯNG chỉ
+        khi cổng hiện tại đang là mặc định của một giao thức khác (không đụng
+        vào cổng người dùng tự đặt)."""
+        proto = self.cbo_proto.currentData() or "slmp"
+        want = self._DEFAULT_PORTS.get(proto)
+        if want and self.spn_plc_port.value() in self._DEFAULT_PORTS.values():
+            self.spn_plc_port.setValue(want)
+
     def _test_plc(self):
         """Đọc thử 1 thanh ghi. Ưu tiên KẾT NỐI CHUNG đang mở (tránh mở thêm
         kết nối thứ 2 tới PLC); nếu chưa có thì mở tạm theo cấu hình đang nhập."""
-        from ..hardware.plc_client import PlcClient
-        from ..hardware.mitsubishi_plc import is_word_device
+        from ..hardware.plc_client import (
+            OmronPlcClient, PlcClient, is_word_for)
         dev = (self.txt_plc_test.text().strip() or "D0")
+        proto = self.cbo_proto.currentData() or "slmp"
 
+        # Chỉ mượn KẾT NỐI CHUNG khi giao thức đang chọn TRÙNG giao thức đã lưu;
+        # nếu vừa đổi giao thức (chưa bấm OK) thì mở kết nối tạm theo ô đang nhập,
+        # tránh test nhầm qua giao thức cũ.
         shared = getattr(self.parent(), "plc", None)
-        if shared is not None and getattr(shared, "is_connected", False):
+        if (proto == getattr(self.cfg.plc, "protocol", "slmp")
+                and shared is not None and getattr(shared, "is_connected", False)):
             try:
-                val = (shared.read_word(dev) if is_word_device(dev)
+                val = (shared.read_word(dev) if is_word_for(shared, dev)
                        else shared.read_bit(dev))
                 QMessageBox.information(self, tr("Test PLC"),
                                        tr("(Kết nối chung) Đọc %s = %s") % (dev, val))
@@ -412,15 +445,20 @@ class SettingsDialog(QDialog):
 
         ip = self.txt_plc_ip.text().strip()
         port = self.spn_plc_port.value()
-        if self.cbo_proto.currentData() == "modbus":
+        if proto == "modbus":
             from ..hardware.modbus_tcp import ModbusTcpClient
             cli = ModbusTcpClient(ip, port, self.spn_plc_to.value(),
                                   unit=self.spn_modbus_unit.value())
+        elif proto == "fins":
+            cli = OmronPlcClient(ip, port, self.spn_plc_to.value(),
+                                 dest_node=self.spn_fins_dnode.value(),
+                                 src_node=self.spn_fins_snode.value())
         else:
             cli = PlcClient(ip, port, self.spn_plc_to.value(),
                             ascii_mode=bool(self.cbo_plc_code.currentData()))
         try:
-            val = cli.read_word(dev) if is_word_device(dev) else cli.read_bit(dev)
+            val = (cli.read_word(dev) if is_word_for(cli, dev)
+                   else cli.read_bit(dev))
             QMessageBox.information(
                 self, tr("Test PLC"),
                 tr("Kết nối %s:%d OK.\nĐọc %s = %s") % (ip, port, dev, val))
@@ -799,6 +837,8 @@ class SettingsDialog(QDialog):
         c.plc.protocol = self.cbo_proto.currentData() or "slmp"
         c.plc.ascii_mode = bool(self.cbo_plc_code.currentData())
         c.plc.modbus_unit = self.spn_modbus_unit.value()
+        c.plc.fins_dest_node = self.spn_fins_dnode.value()
+        c.plc.fins_src_node = self.spn_fins_snode.value()
 
         c.api.timeout = self.spn_api_to.value()
         c.api.retries = self.spn_retries.value()

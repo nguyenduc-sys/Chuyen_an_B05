@@ -351,9 +351,20 @@ _TR = {
         "en": "Binary/ASCII must MATCH the SLMP setting on the PLC.",
         "zh": "Binary/ASCII 必须与 PLC 上 SLMP 的设置一致。",
     },
+    "Node PLC (FINS):": {"en": "PLC node (FINS):", "zh": "PLC 节点号 (FINS)："},
+    "Node nguồn (FINS):": {
+        "en": "Source node (FINS):", "zh": "本机节点号 (FINS)："},
+    "Omron FINS/TCP (NX/NJ): Port thường 9600; 2 ô Node để 0 = tự lấy khi bắt tay. ĐỊA CHỈ VIẾT KHÁC Mitsubishi — BIT phải có '.bit' (vd W100.05, CIO2.00), WORD thì không (vd D100). Omron KHÔNG có vùng 'M'.": {
+        "en": "Omron FINS/TCP (NX/NJ): port is usually 9600; leave both Node fields at 0 to get them from the handshake. ADDRESSES ARE WRITTEN DIFFERENTLY from Mitsubishi — a BIT must carry '.bit' (e.g. W100.05, CIO2.00), a WORD must not (e.g. D100). Omron has NO 'M' area.",
+        "zh": "欧姆龙 FINS/TCP (NX/NJ)：端口通常 9600；两个节点号填 0 = 握手时自动获取。地址写法与三菱不同 — 位地址必须带 '.bit' (例如 W100.05、CIO2.00)，字地址则不带 (例如 D100)。欧姆龙没有 'M' 区。",
+    },
     "Test kết nối PLC": {"en": "Test PLC connection", "zh": "测试 PLC 连接"},
     "vd D4206 (word) hoặc M100 (bit)": {
         "en": "e.g. D4206 (word) or M100 (bit)", "zh": "例如 D4206 (word) 或 M100 (bit)"},
+    "vd D4206 (word), M100 (bit Mitsubishi), W100.05 (bit Omron)": {
+        "en": "e.g. D4206 (word), M100 (Mitsubishi bit), W100.05 (Omron bit)",
+        "zh": "例如 D4206 (字)、M100 (三菱位)、W100.05 (欧姆龙位)",
+    },
     "Test đọc PLC": {"en": "Test read PLC", "zh": "测试读取 PLC"},
     "Đọc thử thanh ghi:": {"en": "Test-read register:", "zh": "试读寄存器："},
     "Test PLC": {"en": "Test PLC", "zh": "测试 PLC"},

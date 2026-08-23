@@ -191,17 +191,58 @@ Theo từng bên, mỗi loại đầu có 2 địa chỉ bit (đặt trong Setti
 | `sn_result_reg` | app ghi **kết quả kiểm tra SN**: `1`=OK, `2`=NG (thanh ghi word, vd `D100`/`D200`; trống = không ghi) | D100 | D200 |
 
 - **Giao thức** (Setting > PLC > *Giao thức*): chọn **Mitsubishi SLMP** (MC 3E,
-  mặc định) hoặc **Modbus TCP**.
-  - **SLMP**: *Data Code* phải khớp PLC — **Binary** (mặc định) hoặc **ASCII**.
-    Cổng thường do bạn cấu hình (vd 4999/5000). Địa chỉ dùng tên thiết bị `D…`/`M…`.
+  mặc định), **Omron FINS/TCP**, hoặc **Modbus TCP**.
+  - **SLMP** (Mitsubishi FX5U…): *Data Code* phải khớp PLC — **Binary** (mặc
+    định) hoặc **ASCII**. Cổng thường do bạn cấu hình (vd 4999/5000). Địa chỉ
+    dùng tên thiết bị `D…`/`M…`.
+  - **Omron FINS/TCP** (NX / NJ / CJ / CS): cổng mặc định **9600**. Hai ô *Node
+    PLC* / *Node nguồn* **để 0** — app tự lấy khi bắt tay. **Cách viết địa chỉ
+    KHÁC Mitsubishi** (xem mục 4.1 ngay dưới).
   - **Modbus TCP**: cổng thường **502**, *Unit ID* (FX5U thường 255). Địa chỉ:
     **`D…` → Holding Register**, **`M…` → Coil**; **số = địa chỉ Modbus** (vd
     `D4200` = Holding Register 4200). PLC phải bật **Modbus/TCP server** và map
     địa chỉ Modbus ↔ D/M (Modbus Device Assignment).
-  - Dùng nút **Test đọc PLC** (Setting > PLC) để dò nhanh.
-- **Địa chỉ trigger/done nhận BIT hoặc WORD**: bit `M…` (0/1) **hoặc** thanh ghi
-  `D…` (word). Với word, app coi **giá trị ≠ 0 = "chạy"**, ghi done = 1 và reset
-  trigger = 0. App tự nhận loại theo tiền tố (`M/X/Y…`=bit, `D/W/R`=word).
+  - Dùng nút **Test đọc PLC** (Setting > PLC) để dò nhanh. Đổi giao thức thì cổng
+    tự nhảy về mặc định của giao thức đó (5000 / 9600 / 502) — trừ khi bạn đã tự
+    đặt cổng riêng.
+- **Địa chỉ trigger/done nhận BIT hoặc WORD**: với **word**, app coi **giá trị
+  ≠ 0 = "chạy"**, ghi done = 1 và reset trigger = 0. App **tự nhận** loại theo
+  giao thức đang chọn:
+  - Mitsubishi / Modbus: theo **tiền tố** — `M/X/Y/L/B` = bit, `D/W/R` = word.
+  - Omron: theo **dấu chấm** — `W100.05` = bit, `D100` = word.
+
+### 4.1. Cách viết địa chỉ khi dùng PLC Omron
+
+> Chỉ áp dụng khi *Giao thức* = **Omron FINS/TCP**. Chọn SLMP/Modbus thì mọi thứ
+> giữ nguyên như cũ.
+
+Omron **KHÔNG có vùng `M`**. Quy tắc: **có dấu chấm = BIT, không chấm = WORD**.
+
+| Viết | Nghĩa | Dùng cho |
+|------|-------|----------|
+| `W100.05` | Work area, word 100, bit 5 | `trig_*` / `done_*` |
+| `CIO2.00` | CIO, word 2, bit 0        | `trig_*` / `done_*` |
+| `H0.01`   | Holding, word 0, bit 1     | `trig_*` / `done_*` |
+| `D100`    | DM word 100                | `sn_result_reg` (ghi 1 = OK, 2 = NG) |
+| `A100`    | Auxiliary word 100         | (ít dùng) |
+
+Vùng hỗ trợ: `D` (DM), `W` (WR), `H` (HR), `A` (AR), `CIO`. Viết dài cũng được
+(`DM100`, `WR100.05`, `HR0.01`). Bỏ tiền tố (`100`) = vùng DM.
+
+> ⚠️ Nếu đổi sang Omron mà **quên sửa các ô địa chỉ** trong *Setting > Bên
+> trái/phải* (vẫn để `M100`, `M101`…), app sẽ báo lỗi rõ trong nhật ký:
+> *"Omron khong co vung 'M'… Dung D/W/H/A/CIO"*. Đổi hết `M…` sang `W…`/`CIO…`
+> có kèm số bit là chạy.
+
+**Phía PLC (Sysmac Studio, dòng NX/NJ):**
+1. Cổng **EtherNet/IP** tích hợp: đặt IP cho PLC (vd 192.168.1.250).
+2. Bật **FINS/TCP** (cổng mặc định **9600**).
+3. Các vùng CIO/WR/HR/DM trên NX/NJ là "bộ nhớ kiểu CJ": cần **cấp phát** trong
+   phần *Memory Settings for CJ-series Units* rồi khai báo biến có **AT
+   specification** (vd biến gán `%D100`, `%W100.05`) thì FINS mới đọc/ghi được.
+   Tên menu có thể khác đôi chút tùy phiên bản Sysmac Studio.
+4. **Node address** của PLC thường = octet cuối của IP (…250 → node 250) — app
+   tự lấy khi bắt tay nên bình thường **không cần nhập tay**.
 - **MỘT kết nối PLC dùng chung** cho cả app (cả 2 bên + nút Test). Bấm
   **"Kết nối PLC"** trên thanh tiêu đề **một lần**; sau đó **Bắt đầu** mỗi bên
   chỉ đọc/ghi qua kết nối đó, **không mở thêm kết nối**. (FX5U mỗi cổng/slot chỉ
@@ -373,7 +414,10 @@ mes_uploader/
   image_uploader.py            lấy ảnh OK/NG mới nhất + đổi tên + copy lên link
   hardware/
     mitsubishi_plc.py          MC Protocol 3E (module gốc của bạn)
-    plc_client.py              wrapper kết nối + MockPlcClient (giả lập)
+    omron_fins.py              FINS/TCP cho PLC Omron NX/NJ/CJ/CS
+    modbus_tcp.py              Modbus/TCP
+    plc_client.py              wrapper kết nối (PlcClient / OmronPlcClient)
+                               + MockPlcClient (giả lập)
     scanner.py                 đọc tay scan qua COM (pyserial)
   core/
     side_worker.py             máy trạng thái lưu trình 1 bên (độc lập Qt)
@@ -397,7 +441,12 @@ python -m tests.test_material_import      # nhập mã liệu từ Excel/CSV
 python -m tests.test_config_api           # API riêng theo loại đầu + migrate cấu hình cũ
 python -m tests.test_i18n                 # đa ngôn ngữ Việt/Trung/Anh + lưu 'language'
 python -m tests.test_image_uploader       # tải ảnh AOI: lấy ảnh mới nhất + đổi tên + copy
+python -m tests.test_omron_plc            # PLC Omron FINS/TCP + lưu trình không đổi
 ```
+
+> `tests/test_omron_plc.py` dựng **1 PLC Omron GIẢ** (FINS/TCP server chạy ở
+> localhost, xem `tests/fake_omron.py`) nên kiểm thử được đọc/ghi word + bit, tự
+> kết nối lại khi rớt mạng, và chạy trọn lưu trình 1 bên — **không cần PLC thật**.
 
 ---
 

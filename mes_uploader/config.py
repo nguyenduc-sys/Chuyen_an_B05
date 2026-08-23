@@ -65,11 +65,22 @@ class PlcConfig:
     ip: str = "192.168.1.250"
     port: int = 5000
     timeout: float = 3.0
-    # Giao thức: "slmp" (Mitsubishi MC/SLMP, mặc định) hoặc "modbus" (Modbus/TCP).
+    # Giao thức:
+    #   "slmp"   = Mitsubishi MC Protocol 3E / SLMP (mặc định, port thường 5000)
+    #   "fins"   = Omron FINS/TCP  (NX / NJ / CJ / CS — port mặc định 9600)
+    #   "modbus" = Modbus/TCP      (port thường 502)
     protocol: str = "slmp"
     # Communication Data Code của SLMP: False = Binary (mặc định), True = ASCII.
     ascii_mode: bool = False
     modbus_unit: int = 255           # Unit ID khi dùng Modbus/TCP (FX5U: thường 255)
+
+    # --- Omron FINS/TCP (chỉ dùng khi protocol = "fins") ---
+    # Bình thường ĐỂ 0 HẾT: node của PLC và của máy tính được cấp tự động ở bước
+    # bắt tay FINS/TCP. Chỉ điền khi mạng có nhiều lớp / bị trùng node.
+    fins_dest_node: int = 0          # node PLC   (0 = lấy tự động khi bắt tay)
+    fins_src_node: int = 0           # node máy tính (0 = để PLC tự cấp)
+    fins_dest_unit: int = 0          # unit đích  (0 = CPU)
+    fins_network: int = 0            # số mạng    (0 = mạng cục bộ)
 
 
 # ---------------------------------------------------------------------- #

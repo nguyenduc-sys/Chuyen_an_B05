@@ -31,8 +31,7 @@ import time
 
 from .. import audit, data_reader, excel_export, image_uploader, mes_api
 from ..config import side_addresses, head_count, head_api, head_image
-from ..hardware.mitsubishi_plc import is_word_device
-from ..hardware.plc_client import MockPlcClient
+from ..hardware.plc_client import MockPlcClient, is_word_for
 from ..i18n import tr
 
 
@@ -698,10 +697,13 @@ class SideWorker:
             self._emit("log", text=tr("Không kết nối được PLC: %s") % ex)
 
     def _safe_read_signal(self, device):
-        """Đọc trigger/done: bit (M...) -> 0/1; word (D...) -> coi giá trị !=0
-        là 'bật' (trả 1), =0 là 'tắt' (trả 0). Lỗi -> None (thử kết nối lại)."""
+        """Đọc trigger/done: bit -> 0/1; word -> coi giá trị !=0 là 'bật' (trả 1),
+        =0 là 'tắt' (trả 0). Lỗi -> None (thử kết nối lại).
+
+        BIT hay WORD do CHÍNH client quyết định (mỗi hãng viết địa chỉ 1 kiểu:
+        Mitsubishi M100=bit/D100=word; Omron W100.05=bit/D100=word)."""
         try:
-            if is_word_device(device):
+            if is_word_for(self.plc, device):
                 v = self.plc.read_word(device)
             else:
                 v = self.plc.read_bit(device)
@@ -718,9 +720,9 @@ class SideWorker:
             return None
 
     def _safe_write_signal(self, device, value):
-        """Ghi trigger/done: word (D...) -> write_word(0/1); bit -> write_bit."""
+        """Ghi trigger/done: word -> write_word(0/1); bit -> write_bit."""
         try:
-            if is_word_device(device):
+            if is_word_for(self.plc, device):
                 self.plc.write_word(device, 1 if value else 0)
             else:
                 self.plc.write_bit(device, 1 if value else 0)

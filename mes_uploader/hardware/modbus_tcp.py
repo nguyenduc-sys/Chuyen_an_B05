@@ -55,6 +55,11 @@ class ModbusTcpClient:
     # ------------------------------------------------------------------ #
     #  Giao diện trùng PlcClient                                          #
     # ------------------------------------------------------------------ #
+    def is_word(self, device):
+        """D… = Holding Register (word); M… = Coil (bit) — theo tiền tố."""
+        from .mitsubishi_plc import is_word_device
+        return is_word_device(device)
+
     def read_word(self, device):
         return self._io(lambda: self._read_holding(modbus_addr(device), 1)[0])
 

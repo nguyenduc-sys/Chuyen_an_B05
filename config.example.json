@@ -9,7 +9,11 @@
     "timeout": 3.0,
     "protocol": "slmp",
     "ascii_mode": false,
-    "modbus_unit": 255
+    "modbus_unit": 255,
+    "fins_dest_node": 0,
+    "fins_src_node": 0,
+    "fins_dest_unit": 0,
+    "fins_network": 0
   },
   "api": {
     "timeout": 5.0,
