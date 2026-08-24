@@ -339,3 +339,116 @@ tách riêng theo CCD1 / CCD2 và theo ngày.
    đầu cuối thì thôi.
 5. Đủ số đầu → app **gộp dữ liệu và POST 1 lần** lên MES rồi quay về chờ quét
    mã mới.
+
+---
+
+## 10. Một tay scan — hai bên hàng: ghi vào thanh ghi nào?
+
+Đây là chế độ **"Dùng chung 1 máy quét"** (`shared_scanner = true` trong
+`config.json`, cổng `COM1`). Câu hỏi hay gặp: *một tay scan mà hai bên chạy hai
+mã hàng khác nhau, vậy app ghi vào thanh ghi nào?*
+
+### 10.1. Câu trả lời ngắn: MỖI BÊN CÓ BỘ THANH GHI RIÊNG
+
+**Tay scan chung không hề ảnh hưởng tới chuyện ghi thanh ghi.** Cái "chung" ở
+đây chỉ là **cổng COM** — tức phần cứng đọc mã vạch. Sau khi đọc xong dãy ký
+tự, phần mềm quyết định giao mã đó cho **bên nào**; từ giây đó trở đi, mọi
+tín hiệu PLC chạy trên **bộ thanh ghi riêng của bên đó**, không đụng gì bên kia.
+
+| | Bên TRÁI (CCD1) | Bên PHẢI (CCD2) |
+|---|---|---|
+| `trig_4x` / `done_4x` | `M120` / `M121` | `M220` / `M221` |
+| `trig_8x` / `done_8x` | `M100` / `M101` | `M200` / `M201` |
+| `trig_16x` / `done_16x` | `M110` / `M111` | `M210` / `M211` |
+| `sn_result_reg` | *(đang trống — nên đặt vd `D4200`)* | *(đang trống — nên đặt vd `D4202`)* |
+
+Hai bên là **hai luồng chạy hoàn toàn độc lập**: mỗi bên tự đếm số đầu của
+mình, tự đọc file của mình (CCD1 / CCD2), tự POST lên MES của mình. Chúng chỉ
+dùng chung **một kết nối mạng tới PLC** (có khóa để hai luồng không chen nhau
+khi gửi lệnh) và **một tay scan**.
+
+### 10.2. Luật chia lượt quét
+
+App giữ một biến duy nhất: **"đang tới lượt bên nào"**.
+
+- **Mở phiên** (bên đầu tiên bấm *Bắt đầu*) → lượt bắt đầu ở **bên TRÁI**.
+- **Quét 1 mã** → app đưa mã cho **bên đang tới lượt**, rồi bên đó kiểm tra SN
+  bằng GET:
+  - **SN hợp lệ (OK)** → ghi **1** vào `sn_result_reg` của **chính bên đó** →
+    **chuyển lượt sang bên kia**.
+  - **SN bị chặn (NG)** → ghi **2** vào `sn_result_reg` của **chính bên đó** →
+    **GIỮ nguyên lượt**, quét lại đúng bên đó.
+
+Bên đang tới lượt được **làm sáng panel** kèm băng chữ **"ĐẾN LƯỢT QUÉT"** —
+cứ nhìn đèn mà quét, không cần nhớ.
+
+> **Chuyển lượt xảy ra NGAY khi SN hợp lệ, không chờ đo xong.** Bên trái vừa
+> nhận mã là bắt đầu chờ tín hiệu PLC để đo, trong khi tay scan đã sẵn sàng cho
+> bên phải. Nhờ vậy hai bên chạy **song song**, không bên nào phải đợi bên nào.
+
+### 10.3. Ví dụ một phiên đầy đủ
+
+Bên trái chạy mã liệu **A** (2 đầu 8X), bên phải chạy mã liệu **B** (2 đầu 8X).
+
+```
+Bấm "Bắt đầu" cả 2 bên          →  Lượt = TRÁI   ● panel TRÁI sáng
+
+QUÉT "SN-001"
+  → giao cho bên TRÁI
+  → GET kiểm tra: hợp lệ
+  → GHI D4200 = 1               (thanh ghi của BÊN TRÁI)
+  → Lượt = PHẢI                 ● panel PHẢI sáng
+  → bên TRÁI bắt đầu chờ M100
+
+QUÉT "SN-002"
+  → giao cho bên PHẢI
+  → GET kiểm tra: hợp lệ
+  → GHI D4202 = 1               (thanh ghi của BÊN PHẢI)
+  → Lượt = TRÁI                 ○ không đèn nào sáng (trái đang bận đo)
+  → bên PHẢI bắt đầu chờ M200
+
+─── từ đây HAI BÊN CHẠY SONG SONG, KHÔNG LIÊN QUAN NHAU ───
+
+  TRÁI:  PLC bật M100=1  →  đọc file CCD1  →  M101=1, M100=0, M101=0
+                          →  còn đầu 2  →  GHI LẠI D4200 = 1
+  PHẢI:  PLC bật M200=1  →  đọc file CCD2  →  M201=1, M200=0, M201=0
+                          →  còn đầu 2  →  GHI LẠI D4202 = 1
+
+  TRÁI:  PLC bật M100=1 (lần 2)  →  đủ 2/2 đầu  →  bắt tay
+                          →  KHÔNG ghi D4200  →  POST MES cho SN-001
+                          →  về CHỜ QUÉT      ● panel TRÁI sáng (lượt đang ở TRÁI)
+
+QUÉT "SN-003"  →  giao cho bên TRÁI  →  … lặp lại
+```
+
+Điều đáng chú ý: **`D4200` và `D4202` không bao giờ nhầm lẫn với nhau.** App
+biết mã vừa quét thuộc bên nào ngay từ lúc chia lượt, nên chỉ ghi đúng thanh
+ghi của bên đó.
+
+### 10.4. Ba tình huống dễ nhầm
+
+**a) Quét khi không đèn nào sáng → mã bị bỏ qua.**
+Nếu bên đang tới lượt vẫn **đang đo** (chưa xong lưu trình), mã quét vào sẽ bị
+bỏ, nhật ký ghi *"Bỏ qua mã '…' (chưa sẵn sàng quét)"*. Không có thanh ghi nào
+được ghi. **Quy tắc: chỉ quét khi có panel sáng.**
+
+**b) Hai bên không được trùng mã.**
+Nếu bên trái đang chạy `SN-001` mà bạn quét lại đúng `SN-001` khi tới lượt bên
+phải → bị chặn: app ghi **`D4202 = 2`** (thanh ghi bên phải), hiện "SN BỊ CHẶN",
+và **giữ lượt ở bên phải** để bạn quét mã khác.
+
+**c) Chế độ "Chỉ chạy 1 bên" thì không có luân phiên nữa.**
+Khi chọn *Chỉ chạy bên TRÁI* (hoặc PHẢI), cơ chế chia lượt **bị bỏ qua hoàn
+toàn** — mọi mã quét đều đưa thẳng cho bên được chọn. Đổi lại, app ghi
+`sn_result_reg` cho **CẢ HAI** bên cùng một giá trị (`D4200` và `D4202` đều = 1,
+hoặc đều = 2), để chương trình PLC không ngồi chờ tín hiệu của bên không dùng.
+
+### 10.5. Tóm tắt
+
+| Câu hỏi | Trả lời |
+|---|---|
+| Một tay scan làm sao biết mã thuộc bên nào? | App giữ biến "đang tới lượt", bắt đầu từ bên TRÁI, đổi lượt mỗi khi một mã được chấp nhận |
+| Ghi vào thanh ghi nào? | Thanh ghi của **bên đang tới lượt** — bên trái ghi `D4200`, bên phải ghi `D4202` |
+| Hai bên có phải chờ nhau không? | **Không.** Lượt chuyển ngay khi SN hợp lệ; hai bên đo song song trên hai bộ `M…` riêng |
+| Quét sai lúc thì sao? | Mã bị bỏ qua, không ghi thanh ghi nào. Cứ nhìn panel sáng mà quét |
+| Quét trùng mã bên kia? | Bị chặn, ghi **2** vào thanh ghi của bên vừa quét, giữ lượt để quét lại |
