@@ -180,10 +180,17 @@ bị treo; thao tác viên xử lý rồi quét lại.
 
 ## 4. Cấu hình PLC (handshake bằng bit)
 
+> 📘 **Chưa quen tín hiệu PLC?** Xem
+> [docs/HUONG_DAN_TIN_HIEU_PLC.md](docs/HUONG_DAN_TIN_HIEU_PLC.md) — giải thích
+> trigger / done / thanh ghi SN và toàn bộ lưu trình bằng ngôn ngữ đời thường,
+> có sơ đồ và bảng chẩn đoán lỗi.
+
 Theo từng bên, mỗi loại đầu có 2 địa chỉ bit (đặt trong Setting > Bên trái/phải):
 
 | Tham số | Ý nghĩa | Mặc định Trái | Mặc định Phải |
 |--------|---------|--------------|--------------|
+| `trig_4x`  | PLC bật =1 báo "chạy" đầu 4X (app đọc)   | M120 | M220 |
+| `done_4x`  | app ghi =1 báo "hoàn thành" 4X về PLC    | M121 | M221 |
 | `trig_8x`  | PLC bật =1 báo "chạy" đầu 8X (app đọc)   | M100 | M200 |
 | `done_8x`  | app ghi =1 báo "hoàn thành" 8X về PLC    | M101 | M201 |
 | `trig_16x` | PLC bật =1 báo "chạy" đầu 16X            | M110 | M210 |
